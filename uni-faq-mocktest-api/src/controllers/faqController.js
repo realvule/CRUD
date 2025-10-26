@@ -1,15 +1,13 @@
-﻿let faqs = require('../data/faqs');
-const Faq = require('../models/Faq');
-
-const getNextFaqId = () => faqs.length > 0 ? Math.max(...faqs.map(f => f.id)) + 1 : 1;
+﻿const faqService = require('../services/faqService');
 
 exports.getAllFaqs = (req, res) => {
+    const faqs = faqService.getAllFaqs();
     res.status(200).json(faqs);
 };
 
 exports.getFaqById = (req, res) => {
     const id = parseInt(req.params.id);
-    const faq = faqs.find(f => f.id === id);
+    const faq = faqService.getFaqById(id);
 
     if (faq) {
         res.status(200).json(faq);
@@ -21,49 +19,47 @@ exports.getFaqById = (req, res) => {
 exports.createFaq = (req, res) => {
     const { question, answer } = req.body;
 
-    if (!question || !answer) {
-        return res.status(400).json({ message: 'Vui lòng cung cấp đầy đủ câu hỏi và câu trả lời' });
+    try {
+        const newFaq = faqService.createFaq(question, answer);
+        res.status(201).json(newFaq);
+    } catch (error) {
+        if (error.message.startsWith('Validation Failed')) {
+            res.status(400).json({ message: error.message });
+        } else {
+            res.status(500).json({ message: 'Lỗi server' });
+        }
     }
-
-    const newId = getNextFaqId();
-    const newFaq = new Faq(newId, question, answer);
-
-    faqs.push(newFaq);
-    res.status(201).json(newFaq);
 };
 
 exports.updateFaq = (req, res) => {
     const id = parseInt(req.params.id);
     const { question, answer } = req.body;
-    let faqIndex = faqs.findIndex(f => f.id === id);
 
-    if (faqIndex === -1) {
-        return res.status(404).json({ message: 'FAQ không tìm thấy để cập nhật' });
+    try {
+        const updatedFaq = faqService.updateFaq(id, question, answer);
+        res.status(200).json(updatedFaq);
+    } catch (error) {
+        if (error.message.startsWith('Not Found')) {
+            res.status(404).json({ message: 'FAQ không tìm thấy để cập nhật' });
+        } else if (error.message.startsWith('Validation Failed')) {
+            res.status(400).json({ message: error.message });
+        } else {
+            res.status(500).json({ message: 'Lỗi server' });
+        }
     }
-
-    if (!question || !answer) {
-        return res.status(400).json({ message: 'Vui lòng cung cấp đầy đủ câu hỏi và câu trả lời' });
-    }
-
-    faqs[faqIndex] = {
-        ...faqs[faqIndex],
-        question: question,
-        answer: answer,
-        updatedAt: new Date().toISOString()
-    };
-
-    res.status(200).json(faqs[faqIndex]);
 };
 
 exports.deleteFaq = (req, res) => {
     const id = parseInt(req.params.id);
-    const initialLength = faqs.length;
 
-    faqs = faqs.filter(f => f.id !== id);
-
-    if (faqs.length === initialLength) {
-        return res.status(404).json({ message: 'FAQ không tìm thấy để xóa' });
+    try {
+        faqService.deleteFaq(id);
+        res.status(204).send();
+    } catch (error) {
+        if (error.message.startsWith('Not Found')) {
+            res.status(404).json({ message: 'FAQ không tìm thấy để xóa' });
+        } else {
+            res.status(500).json({ message: 'Lỗi server' });
+        }
     }
-
-    res.status(204).send();
 };
