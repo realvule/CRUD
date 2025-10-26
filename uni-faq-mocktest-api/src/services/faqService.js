@@ -1,51 +1,47 @@
-﻿let faqs = require('../data/faqs');
-const Faq = require('../models/Faq');
-
-const getNextFaqId = () => faqs.length > 0 ? Math.max(...faqs.map(f => f.id)) + 1 : 1;
+﻿const faqRepository = require('../repository/faqRepository');
 
 class FaqService {
+    searchFaqs(query) {
+        const allFaqs = faqRepository.findAll();
+        if (!query) return allFaqs;
+        const lowerCaseQuery = query.toLowerCase();
+
+        return allFaqs.filter(f =>
+            f.question.toLowerCase().includes(lowerCaseQuery) ||
+            f.answer.toLowerCase().includes(lowerCaseQuery)
+        );
+    }
+
     getAllFaqs() {
-        return faqs;
+        return faqRepository.findAll();
     }
 
     getFaqById(id) {
-        return faqs.find(f => f.id === id);
+        return faqRepository.findById(id);
     }
 
     createFaq(question, answer) {
         if (!question || !answer) {
             throw new Error('Validation Failed: Question and answer are required.');
         }
-        const newId = getNextFaqId();
-        const newFaq = new Faq(newId, question, answer);
-        faqs.push(newFaq);
-        return newFaq;
+        return faqRepository.save(question, answer);
     }
 
     updateFaq(id, question, answer) {
-        const faqIndex = faqs.findIndex(f => f.id === id);
-
-        if (faqIndex === -1) {
+        const existingFaq = faqRepository.findById(id);
+        if (!existingFaq) {
             throw new Error('Not Found: FAQ not found.');
         }
         if (!question || !answer) {
             throw new Error('Validation Failed: Question and answer are required for update.');
         }
 
-        faqs[faqIndex] = {
-            ...faqs[faqIndex],
-            question: question,
-            answer: answer,
-            updatedAt: new Date().toISOString()
-        };
-        return faqs[faqIndex];
+        return faqRepository.update(id, { question, answer });
     }
 
     deleteFaq(id) {
-        const initialLength = faqs.length;
-        faqs = faqs.filter(f => f.id !== id);
-
-        if (faqs.length === initialLength) {
+        const success = faqRepository.delete(id);
+        if (!success) {
             throw new Error('Not Found: FAQ not found for deletion.');
         }
         return true;

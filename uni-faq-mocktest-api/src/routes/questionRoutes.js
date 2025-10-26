@@ -2,6 +2,8 @@
 const router = express.Router();
 const questionController = require('../controllers/questionController');
 
+router.post('/score/:id', questionController.scoreQuestion);
+
 router.get('/', questionController.getAllQuestions);
 router.get('/:id', questionController.getQuestionById);
 router.post('/', questionController.createQuestion);

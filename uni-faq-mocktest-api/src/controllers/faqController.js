@@ -1,6 +1,13 @@
 ﻿const faqService = require('../services/faqService');
 
 exports.getAllFaqs = (req, res) => {
+    const { q } = req.query;
+
+    if (q) {
+        const results = faqService.searchFaqs(q);
+        return res.status(200).json(results);
+    }
+
     const faqs = faqService.getAllFaqs();
     res.status(200).json(faqs);
 };

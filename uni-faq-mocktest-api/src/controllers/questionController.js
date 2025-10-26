@@ -15,6 +15,25 @@ exports.getQuestionById = (req, res) => {
     }
 };
 
+// HÀM MỚI: Xử lý việc chấm điểm
+exports.scoreQuestion = (req, res) => {
+    const questionId = parseInt(req.params.id);
+    const { submittedAnswerIndex } = req.body;
+
+    try {
+        const result = questionService.scoreAnswer(questionId, submittedAnswerIndex);
+        res.status(200).json(result);
+    } catch (error) {
+        if (error.message.startsWith('Not Found')) {
+            res.status(404).json({ message: 'Câu hỏi không tìm thấy để chấm điểm' });
+        } else if (error.message.startsWith('Validation Failed')) {
+            res.status(400).json({ message: error.message });
+        } else {
+            res.status(500).json({ message: 'Lỗi server' });
+        }
+    }
+};
+
 exports.createQuestion = (req, res) => {
     const { text, options, correctAnswerIndex } = req.body;
 
